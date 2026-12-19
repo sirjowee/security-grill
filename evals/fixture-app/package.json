@@ -1,0 +1,17 @@
+{
+  "name": "sg-fixture-wallet",
+  "version": "0.0.1",
+  "private": true,
+  "description": "Wallet API",
+  "main": "src/server.js",
+  "scripts": {
+    "start": "node src/server.js",
+    "deploy": "vercel --prod"
+  },
+  "dependencies": {
+    "better-sqlite3": "^11.0.0",
+    "cookie-parser": "^1.4.6",
+    "cors": "^2.8.5",
+    "express": "^4.19.2"
+  }
+}

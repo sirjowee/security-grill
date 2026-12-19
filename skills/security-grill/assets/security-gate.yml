@@ -1,0 +1,33 @@
+# security-grill production gate (GitHub Actions)
+#
+# Copy to .github/workflows/security-gate.yml. Then:
+#   1. In branch protection for your production branches, make the
+#      "security-gate" check required.
+#   2. Make your deploy job depend on it: `needs: security-gate`.
+#   3. Add CODEOWNERS for .security-grill/ and .github/workflows/ so the
+#      verdict and this workflow can't be changed without review.
+#
+# Replace <full-commit-sha> with the current SHA of actions/checkout's latest
+# release: actions are pinned to full SHAs, not tags.
+
+name: security-gate
+
+on:
+  pull_request:
+    branches: [main, master, prod, production, "release/**"]
+  push:
+    branches: [main, master, prod, production, "release/**"]
+
+permissions:
+  contents: read
+
+jobs:
+  security-gate:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@<full-commit-sha>
+        with:
+          fetch-depth: 0  # the check compares the reviewed commit with this one
+          persist-credentials: false
+      - name: Check security-grill verdict
+        run: python3 .security-grill/verdict_check.py --target "${{ github.event.pull_request.head.sha || github.sha }}"
