@@ -104,6 +104,7 @@ Classes that don't apply (no file uploads, no AI features) are marked N/A, with 
 - **Silence is not agreement.** A skipped question isn't treated as a yes. It's marked *Open* and carried into the findings table as unresolved.
 - **Closes each round with a mini-summary**, one status line per class.
 - **You set the pace.** Say *"one at a time"* to switch to single questions, or *"next"* to close a round early.
+- **Fixes while you grill, if you want them.** Before Round 0 it asks whether each round's recommended fixes should go to a dedicated agent while the interview moves on to the next round. Say yes and each round ends with its fixes dispatched to a branch — never merged, never deployed, and never counted as proof: the finding stays open in the table until the fix is actually shown to work. Say nothing and it doesn't delegate.
 - **Pushes on vague answers.** "We validate input" gets "where, with what, on which routes — show me the line."
 - **Proof, not promises.** Every status needs proof: a reproduction it ran against your dev or staging copy, the exact file and line, or output you paste back. Your word alone is recorded as *Claimed*, not safe.
 - **Tells you how to prove it.** Questions the code can't answer come with the exact command to run, e.g. `aws s3api get-public-access-block` for buckets or a `curl` preflight for CORS.

@@ -5,7 +5,7 @@ license: MIT
 compatibility: Needs read access to the codebase and a shell. Reproductions use a dev or staging copy, or a throwaway local copy it builds (Docker helps). The production lock needs git and python3.
 metadata:
   author: Ibrahim Mohammed Joseph
-  version: "2.1.0"
+  version: "2.2.0"
 ---
 
 # Security Grill
@@ -31,6 +31,25 @@ Three principles run through everything:
 | 7. Hardening | Weak password storage and encryption, missing rate limiting, security misconfiguration, outdated or vulnerable dependencies, build pipeline and supply chain, logging and alerting, error handling | [references/round-7-hardening.md](references/round-7-hardening.md) |
 
 **Read a round's reference file at the start of that round**, not before. Each file lists, per class, what to check, the proof that settles it, a damage starter, and the common bad fix.
+
+### Before you start: who fixes what
+Ask me this once, before Round 0, and nothing else until I answer:
+
+> Do you want each round's recommended fixes handed to a dedicated agent while we move straight on to the next round, or would you rather take the fixes yourself?
+
+If I don't answer, don't delegate — the same rule as every other question here. If this environment can't run subagents, say so and carry on without them.
+
+**When I say yes, one agent per round, dispatched after that round's summary, then move on without waiting.** Rules that hold for every one of them:
+
+- **The production gate is inherited, and you must say so in the brief.** Write it out: no deploy, no push to a production branch, no release, no touching production or staging. An agent that wasn't told is an agent that might.
+- **Brief with the proof, not the conclusion.** Hand over the file:line, the command, the actual output. An agent given your hypothesis tends to hand it back confirmed.
+- **Tell it to challenge your framing.** Say outright that your description may be wrong and it should check what it can. In practice some briefs *are* wrong, and an agent that trusts yours will build on the error.
+- **Verify the agent's central claim before you accept it.** Whatever its decision rests on, test that specific thing yourself — one command is usually enough. A confident report is not evidence.
+- **Scope-lock against the other agents.** Name the paths another round's agent is already editing and forbid them. Concurrent agents in one repo will collide otherwise.
+- **Never set a metric the agent can satisfy the wrong way.** "Don't make the lint count worse" buys a suppressed warning instead of a fixed one. Ask for the behaviour you want and let the number move.
+- **A dispatched fix changes no status.** The finding stays exactly as it is in the table until its proof lands. Delegating work is not evidence that the work is right.
+- **When a round's honest recommendation is to change nothing, dispatch nothing.** Say that, and why. Briefing an agent to go edit something so that every round has an agent manufactures risk to satisfy a pattern.
+- **Fixes land on a branch and stay there.** Never merged, never deployed, reported back with what changed, the test output, and what the agent found that you missed.
 
 ### Round 0: Map the app
 Mostly by reading the code: stack, entry points (routes, APIs, webhooks, jobs, queues), auth model, data stores, third-party services, AI/LLM usage, **how production deploys happen** (which branch, which CI job, which command), **what is actually running in production right now** and whether it matches the code I am reading (see "The code is not the system" below), and **the test setup**: framework, test command, and whether tests run before deploy (test gates T1 and T3). Cite where each fact came from. Ask only what's missing (e.g. "Which of these routes are meant to be public?", "Is there a dev or staging URL I can test against?"). If the repo has **more than one service**, follow [references/multi-service.md](references/multi-service.md): map the services, confirm scope with me, and run the rounds shared-first, then per service. If there's no dev or staging copy, follow [references/test-environment.md](references/test-environment.md) to build a throwaway local copy, test against it, and remove everything afterwards. Show the initial ship verdict: **BLOCKED** until proven otherwise.
