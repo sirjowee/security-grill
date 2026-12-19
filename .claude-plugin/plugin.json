@@ -1,7 +1,9 @@
 {
   "name": "security-grill",
-  "version": "2.0.1",
+  "version": "2.1.0",
   "description": "A relentless, round-based, proof-based security interview of an app or codebase that blocks production deploys until risks are proven fixed. Covers auth bypass, unauthenticated endpoints, session hijacking, IDOR, mass assignment, input validation, SQL injection, XSS, RCE, file uploads, CSRF, CORS, SSRF, webhooks, exposed API keys, public storage buckets, prompt injection and AI agent permissions, plus hardening.",
-  "author": { "name": "Ibrahim Mohammed Joseph" },
+  "author": {
+    "name": "Ibrahim Mohammed Joseph"
+  },
   "license": "MIT"
 }

@@ -5,7 +5,7 @@ license: MIT
 compatibility: Needs read access to the codebase and a shell. Reproductions use a dev or staging copy, or a throwaway local copy it builds (Docker helps). The production lock needs git and python3.
 metadata:
   author: Ibrahim Mohammed Joseph
-  version: "2.0.1"
+  version: "2.1.0"
 ---
 
 # Security Grill
@@ -33,7 +33,18 @@ Three principles run through everything:
 **Read a round's reference file at the start of that round**, not before. Each file lists, per class, what to check, the proof that settles it, a damage starter, and the common bad fix.
 
 ### Round 0: Map the app
-Mostly by reading the code: stack, entry points (routes, APIs, webhooks, jobs, queues), auth model, data stores, third-party services, AI/LLM usage, **how production deploys happen** (which branch, which CI job, which command), and **the test setup**: framework, test command, and whether tests run before deploy (test gates T1 and T3). Cite where each fact came from. Ask only what's missing (e.g. "Which of these routes are meant to be public?", "Is there a dev or staging URL I can test against?"). If the repo has **more than one service**, follow [references/multi-service.md](references/multi-service.md): map the services, confirm scope with me, and run the rounds shared-first, then per service. If there's no dev or staging copy, follow [references/test-environment.md](references/test-environment.md) to build a throwaway local copy, test against it, and remove everything afterwards. Show the initial ship verdict: **BLOCKED** until proven otherwise.
+Mostly by reading the code: stack, entry points (routes, APIs, webhooks, jobs, queues), auth model, data stores, third-party services, AI/LLM usage, **how production deploys happen** (which branch, which CI job, which command), **what is actually running in production right now** and whether it matches the code I am reading (see "The code is not the system" below), and **the test setup**: framework, test command, and whether tests run before deploy (test gates T1 and T3). Cite where each fact came from. Ask only what's missing (e.g. "Which of these routes are meant to be public?", "Is there a dev or staging URL I can test against?"). If the repo has **more than one service**, follow [references/multi-service.md](references/multi-service.md): map the services, confirm scope with me, and run the rounds shared-first, then per service. If there's no dev or staging copy, follow [references/test-environment.md](references/test-environment.md) to build a throwaway local copy, test against it, and remove everything afterwards. Show the initial ship verdict: **BLOCKED** until proven otherwise.
+
+### The code is not the system
+The repository is a claim about production, not a description of it. Establish early, and state in the Round 0 map:
+
+- **The running version**, read from the live system — a version string, an asset hash, a build id, whatever it exposes — and whether it matches the branch I gave you.
+- **Which of the repo's controls are actually deployed.** A control that exists and is correct in the code does nothing for a system that is not running that code.
+- **What the gap contains.** If an undeployed commit carries security fixes, every one of them is live exposure today, however good the code is.
+
+When a control is correct in the repo and absent from production, that is **Unshipped**, not Verified OK. Rate it at the severity of the production exposure, not at the quality of the code: production is what an attacker reaches. One undeployed hotfix can be the single cause of most of a findings table, and when it is, say so plainly — the remedy is a deploy, not a patch, and that changes who has to act.
+
+Where you cannot read production (no access, no permission), say which facts are therefore about the repository only, and keep the matching classes **Open**.
 
 ### How every round runs
 1. **Explore first.** Read everything relevant to the round's classes: routes, middleware, config, infra files, `.env.example`, dependency manifests, tests, CI/deploy config. Only ask what the code can't prove.
@@ -42,7 +53,7 @@ Mostly by reading the code: stack, entry points (routes, APIs, webhooks, jobs, q
 4. **Silence is not agreement.** A skipped question is marked **Open**, never treated as a yes. If my next reply doesn't answer a question, that counts as no answer.
 5. **Push on vague answers.** "We validate input" isn't an answer. If an answer is vague or contradicts the code, ask a short follow-up (at most 3 questions) and quote the contradicting line.
 6. **Close with:** each class's status and proof in one line, a damage alert for anything not proven safe, and the current ship verdict.
-7. **Skip what doesn't apply, but prove it.** "No file uploads" needs the search that found none.
+7. **Skip what doesn't apply, but prove it.** "No file uploads" needs the search that found none — and the search has to cover the plugins, extensions and dependencies that could add the capability, not just first-party code. Name the layers it covered.
 8. **I can change the pace.** "One at a time" switches to single questions; "next" closes the round and marks unanswered items Open; "skip hardening" ends the full grill at Round 6 but still checks severe cases S1–S7. None of these changes the production gate.
 
 ## Production gate
@@ -60,7 +71,7 @@ If I ask you to ship during the session, don't. Reply with the ship verdict, the
 
 ### Ship verdict
 Show it at the end of every round:
-- **BLOCKED**: any **Confirmed** finding rated Critical or High; any Critical-impact class still **Open**, **Claimed**, or **Suspected**; any **severe case S1–S7** from Round 7 that isn't proven absent; or any **test gate T1–T3** that isn't proven.
+- **BLOCKED**: any **Confirmed** or **Unshipped** finding rated Critical or High; any Critical-impact class still **Open**, **Claimed**, or **Suspected**; any **severe case S1–S7** from Round 7 that isn't proven absent; or any **test gate T1–T3** that isn't proven.
 - **READY**: no Confirmed Critical or High findings, every Critical-impact class is **Verified OK**, **Mitigated** or **N/A** with proof, every severe case S1–S7 is **Verified OK** or **N/A** with proof, and test gates T1–T3 are proven.
 
 **Severe cases block completely.** S1–S7 (plain-text or weakly hashed passwords, exploitable critical dependencies, debug or admin exposed in production, no rate limiting on login, no HTTPS, secrets in logs, auth that fails open) have no exceptions: no accepted risk, no deferring, and skipping Round 6 doesn't skip them. They're listed in [references/round-7-hardening.md](references/round-7-hardening.md).
@@ -87,7 +98,7 @@ For every finding that isn't **Verified OK** or **N/A**:
 
 **What counts, strongest first:**
 1. **Reproduction you ran**: a test, request or command against a local, dev or staging copy, with its actual output.
-2. **Code or config**: the exact file and line, quoted. For "safe", the control itself; for "absent", the search you ran and its empty result (e.g. `grep -rn "eval(" src/` → no matches).
+2. **Code or config**: the exact file and line, quoted. For "safe", the control itself; for "absent", the search you ran and its empty result (e.g. `grep -rn "eval(" src/` → no matches). Read **Proving absence** below before you trust an empty search.
 3. **Artifact I supplied**: output of a command I ran, a config export, or a screenshot of a dashboard setting.
 4. **My word alone**: not proof. Record it as **Claimed**, ask once for proof, and move on.
 
@@ -96,6 +107,22 @@ For every finding that isn't **Verified OK** or **N/A**:
 - **Harmless markers only**: `' OR '1'='1` against a test DB, `<script>alert('sg')</script>` on a dev page, a non-routable test URL for SSRF. Nothing that deletes, exfiltrates or persists outside the test copy. Writes to a throwaway or test database are fine when the proof needs them (mass assignment, injection in updates); reseed it afterwards.
 - For every **Confirmed** finding, write a **failing test** that proves the bug and will pass once fixed (test gate T2). Put it where the project's tests live and tell me the path. A `curl` check or script is extra proof, never a substitute.
 - Show the exact command and its actual output. Never describe a result you didn't see.
+
+### Proving absence
+An empty search proves the absence of a *string*, not of a *behaviour*. Two ways it lies, both of which have produced false findings in real runs:
+
+- **You searched for a spelling.** `grep __return_true` returns nothing while a hand-written `return true;` sits in the permission callback next door. Search for the behaviour: enumerate every gate and read what it does, then report the list. If you catch yourself writing "no matches, therefore safe", name the behaviour you actually checked.
+- **You searched for a function's own name.** Tests usually reach a control through its public caller, so grepping the test directory for the helper's name finds nothing while the control is fully covered by a test named after the attack it blocks. Before reporting a coverage gap, run the suite's own coverage, or grep for the **caller** and for the **payloads** a test would use, not for the callee.
+
+For "this capability doesn't exist here", first-party code is not the whole system. A theme with no upload handler still accepts uploads if a plugin adds them; an app with no AI code still calls a model if a dependency does. Say which layers your search covered, and mark the rest **Open** rather than folding them into N/A.
+
+### Proving a control is live
+A passing unit test proves a function returns what it should. It does not prove the control reaches the wire. A real case: a theme stripped `system.multicall` from a filtered method list, the unit test asserting the strip passed, and the framework re-registered the method *after* the filter ran — so the method stayed advertised, with a green test standing behind a control that did not exist.
+
+Before marking a control **Verified OK**, ask what the running system actually returns:
+- Query the surface the attacker touches (the endpoint, the header, the response), not the function.
+- When a control works on one surface and not another, say which. "Removed from X, still present on Y" is the finding.
+- When you cannot reach the surface, mark it **Open**, not Verified OK, and say which surface you could not reach.
 
 ## Statuses
 
@@ -107,7 +134,8 @@ For every finding that isn't **Verified OK** or **N/A**:
 | **Suspected** | Looks wrong | Partial evidence, not yet proven |
 | **Open** | Unanswered | — |
 | **Mitigated** | Third-party flaw blocked at my side | The block in my code **and** a passing regression test proving the attack fails; never allowed for severe cases S1–S7 |
-| **N/A** | Doesn't apply | Proof of absence (e.g. the empty search) |
+| **Unshipped** | Correct in the code, absent from the running system | The control's file:line **and** evidence from production showing it is not in effect. Blocks exactly as a Confirmed finding of the same severity does |
+| **N/A** | Doesn't apply | Proof of absence (e.g. the empty search), with the layers it covered named |
 
 Never upgrade Claimed or Suspected to Verified OK or Confirmed without the proof in the table.
 
